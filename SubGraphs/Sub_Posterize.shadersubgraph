@@ -32,7 +32,11 @@
         }
     ],
     "m_GroupDatas": [],
-    "m_StickyNoteDatas": [],
+    "m_StickyNoteDatas": [
+        {
+            "m_Id": "0806ee2fcd87466983b6776796cff7ed"
+        }
+    ],
     "m_Edges": [
         {
             "m_OutputSlot": {
@@ -110,6 +114,26 @@
 
 {
     "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.StickyNoteData",
+    "m_ObjectId": "0806ee2fcd87466983b6776796cff7ed",
+    "m_Title": "色阶输出",
+    "m_Content": "outPosterize: 输出灰度转化后的色阶结果",
+    "m_TextSize": 0,
+    "m_Theme": 0,
+    "m_Position": {
+        "serializedVersion": "2",
+        "x": -127.33333587646485,
+        "y": -129.3333282470703,
+        "width": 200.0,
+        "height": 100.0
+    },
+    "m_Group": {
+        "m_Id": ""
+    }
+}
+
+{
+    "m_SGVersion": 0,
     "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
     "m_ObjectId": "199c2432585244b0aee0940158fa8ef9",
     "m_Id": 1,
@@ -152,10 +176,10 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -2.66668701171875,
-            "y": -1.333343505859375,
-            "width": 120.0,
-            "height": 78.66668701171875
+            "x": -123.9999771118164,
+            "y": -1.3333412408828736,
+            "width": 120.0000228881836,
+            "height": 78.66664123535156
         }
     },
     "m_Slots": [
@@ -230,10 +254,10 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -530.0,
-            "y": 14.0,
+            "x": -492.0,
+            "y": 32.66666793823242,
             "width": 100.0,
-            "height": 36.0
+            "height": 36.00002670288086
         }
     },
     "m_Slots": [
@@ -266,10 +290,10 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -362.0,
-            "y": -1.333343505859375,
-            "width": 208.66668701171876,
-            "height": 102.66665649414063
+            "x": -363.3332824707031,
+            "y": -1.3333449363708497,
+            "width": 208.6666259765625,
+            "height": 119.99998474121094
         }
     },
     "m_Slots": [
@@ -313,10 +337,10 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -536.6666870117188,
-            "y": 50.0,
-            "width": 106.66668701171875,
-            "height": 36.0
+            "x": -498.6666564941406,
+            "y": 68.66669464111328,
+            "width": 106.66665649414063,
+            "height": 35.999977111816409
         }
     },
     "m_Slots": [

@@ -56,7 +56,12 @@ void BillboardBase_half(half3 positionOS, out half3 newPositionOS)
 圆柱形 billboard(只在水平面上旋转)
 最小增量值在SubShader中处理
 */
-void Billboard_float(float3 positionOS, float2 minIncrement, out float3 newPositionOS)
+void Billboard_float(
+    float3 positionOS,
+    float3 normalOS,
+    float2 minIncrement,
+    out float3 newPositionOS,
+    out float3 newNormalOS)
 {
     // 方向计算用 float，避免 float 精度不足
     float3 cameraDirOS = TransformWorldToObject(_WorldSpaceCameraPos);
@@ -66,19 +71,33 @@ void Billboard_float(float3 positionOS, float2 minIncrement, out float3 newPosit
     cameraDirOS.x += minIncrement.x;
     cameraDirOS.z += minIncrement.y;
 
-    cameraDirOS = normalize(cameraDirOS);   // 此时已安全
+    cameraDirOS = normalize(cameraDirOS); // 此时已安全
 
-    float3 upOS = float3(0, 1, 0);          // 竖直向上
-    float3 rightOS = normalize(cross(upOS, cameraDirOS));   // 向右的正方向(newX)
-    float3 correctedUpOS = cross(cameraDirOS, rightOS);     // 用叉乘计算出垂直于 cameraDirOS 的 rightOS 和 Up(即 newY)
+    float3 upOS = float3(0, 1, 0); // 竖直向上
+    float3 rightOS = normalize(cross(upOS, cameraDirOS)); // 向右的正方向(newX)
+    float3 correctedUpOS = cross(cameraDirOS, rightOS); // 用叉乘计算出垂直于 cameraDirOS 的 rightOS 和 Up(即 newY)
 
-    newPositionOS = 
-        rightOS       * positionOS.x + 
-        correctedUpOS * positionOS.y + 
-        cameraDirOS   * positionOS.z;
+    // 1. 变换顶点位置
+    newPositionOS =
+        rightOS * positionOS.x +
+        correctedUpOS * positionOS.y +
+        cameraDirOS * positionOS.z;
+
+    // 2. 变换法线 (因为这是正交的纯旋转，法线的投影公式与顶点完全相同)
+    newNormalOS =
+        rightOS * normalOS.x +
+        correctedUpOS * normalOS.y +
+        cameraDirOS * normalOS.z;
+        
+    // 附加说明：如果你的材质还要用切线(Tangent)，切线也照这个公式套进去即可
 }
 
-void Billboard_half(half3 positionOS, half2 minIncrement, out half3 newPositionOS)
+void Billboard_half(
+    half3 positionOS,
+    half3 normalOS,
+    half2 minIncrement,
+    out half3 newPositionOS,
+    out half3 newNormalOS)
 {
     // 方向计算用 half，避免 half 精度不足
     half3 cameraDirOS = TransformWorldToObject(_WorldSpaceCameraPos);
@@ -88,18 +107,26 @@ void Billboard_half(half3 positionOS, half2 minIncrement, out half3 newPositionO
     cameraDirOS.x += minIncrement.x;
     cameraDirOS.z += minIncrement.y;
 
-    cameraDirOS = normalize(cameraDirOS);   // 此时已安全
+    cameraDirOS = normalize(cameraDirOS); // 此时已安全
 
-    half3 upOS = half3(0, 1, 0);          // 竖直向上
-    half3 rightOS = normalize(cross(upOS, cameraDirOS));   // 向右的正方向(newX)
-    half3 correctedUpOS = cross(cameraDirOS, rightOS);     // 用叉乘计算出垂直于 cameraDirOS 的 rightOS 和 Up(即 newY)
+    half3 upOS = half3(0, 1, 0); // 竖直向上
+    half3 rightOS = normalize(cross(upOS, cameraDirOS)); // 向右的正方向(newX)
+    half3 correctedUpOS = cross(cameraDirOS, rightOS); // 用叉乘计算出垂直于 cameraDirOS 的 rightOS 和 Up(即 newY)
 
-    newPositionOS = 
-        rightOS       * positionOS.x + 
-        correctedUpOS * positionOS.y + 
-        cameraDirOS   * positionOS.z;
+    // 1. 变换顶点位置
+    newPositionOS =
+        rightOS * positionOS.x +
+        correctedUpOS * positionOS.y +
+        cameraDirOS * positionOS.z;
+
+    // 2. 变换法线 (因为这是正交的纯旋转，法线的投影公式与顶点完全相同)
+    newNormalOS =
+        rightOS * normalOS.x +
+        correctedUpOS * normalOS.y +
+        cameraDirOS * normalOS.z;
+        
+    // 附加说明：如果你的材质还要用切线(Tangent)，切线也照这个公式套进去即可
 }
-
 // --------------------------------- Y轴权重计算 ------------------------------------
 // 根据草的高度和Y轴权重计算偏移量(此函数要求模型自身的锚点必须在模型底部)
 // 方案1: 线性计算

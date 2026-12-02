@@ -29,8 +29,8 @@ https://github.com/user-attachments/assets/04ca7c45-6870-478f-b2e2-1bb0944da2bc
 
 ## 环境要求
 
-- Unity 6.1（6000.1）或更高版本
-- Universal Render Pipeline（URP）17.1+
+- 源工程版本：Unity **6000.3.10f1** 与通用渲染管线（**URP 17.3.0**）。
+- 更新后的 Shader 尚未验证与更早版本 Unity 或 URP 的兼容性。
 
 ## 内容一览
 
@@ -50,15 +50,18 @@ https://github.com/user-attachments/assets/04ca7c45-6870-478f-b2e2-1bb0944da2bc
 | Cloudy | `Cloudy_ShaderGraph.shadergraph` | 风格化云层天空着色。 |
 | Trail | `VFX/FX_Trail.shadergraph` | 特效用的风格化拖尾。 |
 | Clash | `VFX/FX_Clash.shadergraph` | 撞击特效：噪声抖动 UV 扭曲配合 Alpha 裁剪。 |
-| 全屏雾 | `FullScreen/Fog_ShaderGraph.shadergraph` | 全屏体积雾，由 `Sub_Fog`、`Sub_HeightVolumeFog`、`Sub_ReconstructWorldPosition` 组合而成（309 节点）。 |
+| 全屏雾 | `FullScreen/Fog_ShaderGraph.shadergraph` | 全屏体积雾，使用可复用的雾效与世界坐标重建节点。 |
 | 云层 v2 | `Cloudy_v2_ShaderGraph.shadergraph` | 基于多层 Voronoi 噪声重建的云层天空，带双重视图缩放与平滑度控制。 |
 | 云层 v3 | `Cloudy_v3_ShaderGraph.shadergraph` | 云层天空的第三版，`Sub_Move`、`Sub_ConstructNormal`、`Sub_ElevateBlack` 与第三方 `Main Light` 叠加而成。 |
 | 草地 v0 | `Grass/First_GhibliStyle_Grass_ShaderGraph.shadergraph` | 吉卜力风格草地的第一个版本。 |
-| 草地 v1 | `Grass/GhibliStyleGrass_v1__ShaderGraph.shadergraph` | 吉卜力风格草地的第二个版本。 |
-| 草地 LOD0 v2 | `Grass/GhibliStyleGrass_v2_LOD0_ShaderGraph.shadergraph` | 第三个版本，LOD0 优化变体。 |
+| 草地 v1 | `Grass/GhibliStyleGrass_v1_ShaderGraph.shadergraph` | 吉卜力风格草地的第二个版本。 |
+| 草地 v2 | `Grass/GhibliStyleGrass_v2_ShaderGraph.shadergraph` | 吉卜力风格草地的第三个版本。 |
 | 花卉 LOD0 | `Flower/GhibliStyleFlower_LOD0_ShaderGraph.shadergraph` | 吉卜力风格花卉，LOD0 优化变体。 |
-| 树木 LOD0 | `Tree/Tree_LOD0_ShaderGraph.shadergraph` | LOD0 树木图，由半兰伯特与物体空间根部阴影 Sub Graph 组合而成。 |
-| 树叶 LOD0 | `Tree/Leaves_LOD0_ShaderGraph.shadergraph` | 树冠使用的 LOD0 树叶图。 |
+| 树木 | `Tree/Tree_ShaderGraph.shadergraph` | 树木着色图。 |
+| 树叶 | `Tree/Leaves_ShaderGraph.shadergraph` | 树冠使用的树叶图。 |
+| 体积光 | `FullScreen/VolumeLight_ShaderGraph.shadergraph` | URP Unlit 体积光图；需启用 URP 的 Depth Texture 以采样场景深度。 |
+| 通用着色 | `General_NBR_ShaderGraph.shadergraph`、`General_NBR_VegetationWind.shadergraph`、`General_PBR_ShaderGraph.shadergraph` | 通用 NBR、植被风动 NBR 与 PBR。 |
+| 程序化天空 | `Sky/SKY_黑耀死星.shadergraph` | 同目录另有手写版 `ProceduralGalaxySkybox.shader`。 |
 
 ### Sub Graph
 
@@ -81,7 +84,7 @@ https://github.com/user-attachments/assets/04ca7c45-6870-478f-b2e2-1bb0944da2bc
 | --- | --- |
 | `HLSL/ToolNode.hlsl` | `BillboardBase`、`Billboard`、`CalculateYWeightedOffset`（含 `Quadratic` / `Sine` / `Smoothstep`）、`CalculateTerrainUV`、`CalculateTerrainColor`、`RootShadowOS`、`ReconstructWorldPosition`、`ConstructNormal` |
 | `HLSL/ColorCorrection.hlsl` | `ElevateBlack` —— 抬升并混合颜色的暗部；`Posterize` —— 颜色量化 |
-| `HLSL/VolumetricScattering.hlsl` | `Fog`、`HeightVolumeFog`、`ValueNoise3D`、`RayBoxIntersection`、`RaySphereIntersect`、`BoundaryAttenuation`、`Hash31` —— 体积雾用的独立光线步进辅助函数，目前尚未被任何图引用 |
+| `HLSL/VolumetricScattering.hlsl` | 体积雾光线步进辅助函数，与 `CustomMaths.hlsl` 搭配。 |
 
 ### 第三方资源
 
@@ -118,3 +121,5 @@ MIT —— 详见 [LICENSE](LICENSE)。你可以自由使用、修改与再分�
 - 仓库不跟踪 `.meta` 文件（`.gitignore` 中已忽略 `*.meta`）。Unity 会在导入时重新生成，
   因此资源 GUID 由各工程自行分配 —— 建议按需复制文件，而不是跨工程直接引用。
   Shader Graph 对 Sub Graph 的引用是按 GUID 解析的，导入后若有节点显示为缺失，需要重新指定对应的 Sub Graph 资源。
+
+- 花、草和树叶的部分默认贴图来自原工程，未随库分发；请使用自己的贴图。导入后若 Custom Function 丢失，也需要重新指定对应的 HLSL 文件。

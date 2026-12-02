@@ -353,8 +353,8 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -81.3333740234375,
-            "y": -80.66665649414063,
+            "x": -118.6666259765625,
+            "y": 340.0,
             "width": 56.0,
             "height": 24.0
         }
@@ -841,8 +841,8 @@
     "m_ObjectId": "91d523544ed54cae834f82d966f04f6b",
     "m_Title": "兰伯特漫反射系数",
     "m_Position": {
-        "x": -1437.33349609375,
-        "y": -208.00003051757813
+        "x": -1437.3333740234375,
+        "y": -84.66667175292969
     }
 }
 
@@ -953,6 +953,29 @@
         "w": 0.0
     },
     "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "b0157d4838ac42638ff1b300913b6ce1",
+    "m_Id": 1,
+    "m_DisplayName": "Diffuse",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Diffuse",
+    "m_StageCapability": 2,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
 }
 
 {
@@ -1106,29 +1129,6 @@
         "m_SerializableColors": []
     },
     "m_Space": 0
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
-    "m_ObjectId": "c55e122cb0054e20b354745ebb123870",
-    "m_Id": 1,
-    "m_DisplayName": "Out",
-    "m_SlotType": 0,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "Out",
-    "m_StageCapability": 2,
-    "m_Value": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
-    },
-    "m_DefaultValue": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
-    },
-    "m_Labels": []
 }
 
 {
@@ -1355,15 +1355,15 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": 1.9999538660049439,
-            "y": 36.0,
-            "width": 135.3332977294922,
-            "height": 102.66668701171875
+            "x": -34.66668701171875,
+            "y": 36.00001525878906,
+            "width": 135.3333740234375,
+            "height": 102.66665649414063
         }
     },
     "m_Slots": [
         {
-            "m_Id": "c55e122cb0054e20b354745ebb123870"
+            "m_Id": "b0157d4838ac42638ff1b300913b6ce1"
         },
         {
             "m_Id": "887c83d3476c47689b3bed971b0c4715"
@@ -1520,10 +1520,10 @@
         "m_Expanded": true,
         "m_Position": {
             "serializedVersion": "2",
-            "x": -820.6666870117188,
-            "y": -148.0,
+            "x": -814.0000610351563,
+            "y": 267.33331298828127,
             "width": 118.0,
-            "height": 145.33331298828126
+            "height": 145.33334350585938
         }
     },
     "m_Slots": [

@@ -1,94 +1,7 @@
 #ifndef VOLUMETRIC_SCATTERING_HLSL
 #define VOLUMETRIC_SCATTERING_HLSL
 
-// ================================ (内部函数) ================================
-
-// ========= 3D 噪声计算 =========
-float Hash31(float3 p)
-{
-    p = frac(p * 0.1031);
-    p += dot(p, p.yzx + 33.33);
-    return frac((p.x + p.y) * p.z);
-}
-
-half Hash31(half3 p)
-{
-    p = frac(p * 0.1031);
-    p += dot(p, p.yzx + 33.33);
-    return frac((p.x + p.y) * p.z);
-}
-
-float ValueNoise3D(float3 position)
-{
-    float3 i = floor(position); // 取最小整数
-    float3 f = frac(position); // 取小数
-
-    // 平滑插值
-    float3 u = f * f * (3.0 - 2.0 * f);
-
-    float n000 = Hash31(i + float3(0, 0, 0));
-    float n100 = Hash31(i + float3(1, 0, 0));
-    float n010 = Hash31(i + float3(0, 1, 0));
-    float n110 = Hash31(i + float3(1, 1, 0));
-
-    float n001 = Hash31(i + float3(0, 0, 1));
-    float n101 = Hash31(i + float3(1, 0, 1));
-    float n011 = Hash31(i + float3(0, 1, 1));
-    float n111 = Hash31(i + float3(1, 1, 1));
-
-    float x00 = lerp(n000, n100, u.x);
-    float x10 = lerp(n010, n110, u.x);
-    float x01 = lerp(n001, n101, u.x);
-    float x11 = lerp(n011, n111, u.x);
-
-    float y0 = lerp(x00, x10, u.y);
-    float y1 = lerp(x01, x11, u.y);
-
-    return lerp(y0, y1, u.z);
-}
-
-half ValueNoise3D(half3 position)
-{
-    half3 i = floor(position); // 取最小整数
-    half3 f = frac(position); // 取小数
-
-    // 平滑插值
-    half3 u = f * f * (3.0 - 2.0 * f);
-
-    half n000 = Hash31(i + half3(0, 0, 0));
-    half n100 = Hash31(i + half3(1, 0, 0));
-    half n010 = Hash31(i + half3(0, 1, 0));
-    half n110 = Hash31(i + half3(1, 1, 0));
-
-    half n001 = Hash31(i + half3(0, 0, 1));
-    half n101 = Hash31(i + half3(1, 0, 1));
-    half n011 = Hash31(i + half3(0, 1, 1));
-    half n111 = Hash31(i + half3(1, 1, 1));
-
-    half x00 = lerp(n000, n100, u.x);
-    half x10 = lerp(n010, n110, u.x);
-    half x01 = lerp(n001, n101, u.x);
-    half x11 = lerp(n011, n111, u.x);
-
-    half y0 = lerp(x00, x10, u.y);
-    half y1 = lerp(x01, x11, u.y);
-
-    return lerp(y0, y1, u.z);
-}
-
-float2 RaySphereIntersect(float3 rayOrigin, float3 rayDir, float3 sphereCenter, float sphereRadius)
-{
-    float3 oc = rayOrigin - sphereCenter;   // 光线起点到球心的向量
-    float b = dot(oc, rayDir);              // 光线起点到球心的投影长度
-    float c = dot(oc, oc) - sphereRadius * sphereRadius; // 光线起点到球心的距离平方减去球半径平方
-    float h = b * b - c;
-    
-    // 无交点
-    if (h < 0.0) return float2(1.0, -1.0);
-    
-    h = sqrt(h);
-    return float2(-b - h, -b + h);
-}
+#include "CustomMaths.hlsl" 
 
 // ========= Slab Method 光线与盒子的交点计算【对角线版本】=========
 float2 RayBoxIntersection_f(float3 rayOrigin, float3 rayDir, float3 boxCenter, float3 boxMinPos, float3 boxMaxPos)
@@ -583,5 +496,216 @@ void HeightVolumeFog_half(half3 n2wPos, half3 cameraPosWS, int stepCount, half d
     result = half4(fogAmount, fogAmount, fogAmount, 1) * fogColor;
 }
 
+
+
+// ================================ 升级体积雾【尺寸版本】================================
+/*
+n2wPos: 深度重建的场景世界坐标，作为步进终点
+fogColor: RGB 为雾颜色，A 为密度倍率【0 ~ 1】
+heightFalloff: 高度衰减速度，0 表示不随高度衰减
+noiseStrength: 噪声强度，0 表示不使用噪声，1 表示完全使用噪声
+result: RGB 为预乘雾颜色，A 为雾量
+合成方式: sceneColor * (1.0 - result.a) + result.rgb
+精度说明: 世界坐标、噪声和光学厚度保留 float，避免半精度溢出与坐标抖动
+*/
+void FogAdvanced_float(
+    float3 n2wPos,         // 当前像素世界坐标
+    float3 rayOrigin,      // 相机世界位置
+    int    stepCount,      // 步进数
+    float  density,        // 基础密度
+    float4 fogColor,       // 雾颜色 + 密度倍率
+    float3 boxCenter,      // 盒子中心
+    float3 boxSize,        // 盒子尺寸
+    float  falloffWidth,   // 边缘衰减宽度
+    float  heightFalloff,  // 高度衰减速度
+    float3 noisePosition,  // 噪声位置，可随时间偏移
+    float  noiseScale,     // 噪声频率
+    float  noiseStrength,  // 噪声强度
+    out float4 result)     // 输出雾
+{
+    // 默认无雾
+    result = float4(0, 0, 0, 0);
+
+    float3 ray = n2wPos - rayOrigin;
+    float rayLength = length(ray);
+
+    if (rayLength < 1e-5 || stepCount <= 0 || density <= 0.0 || fogColor.a <= 0.0) return;
+    if (any(boxSize <= 0.0)) return;
+
+    float3 rayDir = ray / rayLength;
+    float3 boxMinPos = boxCenter - boxSize * 0.5;
+    float3 boxMaxPos = boxCenter + boxSize * 0.5;
+    float marchStart = 0.0;
+    float marchEnd = rayLength;
+
+    // 1. 计算光线在盒子内的步进范围
+    // 平行盒面时单独判断，避免除以 0 和边界处出现 NaN
+    [unroll]
+    for (int axis = 0; axis < 3; axis++)
+    {
+        if (rayDir[axis] == 0.0)
+        {
+            if (rayOrigin[axis] < boxMinPos[axis] || rayOrigin[axis] > boxMaxPos[axis]) return;
+        }
+        else
+        {
+            float t0 = (boxMinPos[axis] - rayOrigin[axis]) / rayDir[axis];
+            float t1 = (boxMaxPos[axis] - rayOrigin[axis]) / rayDir[axis];
+            marchStart = max(marchStart, min(t0, t1));
+            marchEnd = min(marchEnd, max(t0, t1));
+        }
+    }
+
+    if (marchEnd <= marchStart) return;
+
+    float stepSize = (marchEnd - marchStart) / stepCount;
+    float opticalDepth = 0.0;
+    float sampleDensityScale = (float)density * saturate((float)fogColor.a);
+    float noiseWeight = saturate(noiseStrength);
+
+    // 2. 逐步采样体积雾
+    [loop]
+    for (int i = 0; i < stepCount; i++)
+    {
+        float distanceAlongRay = marchStart + (i + 0.5) * stepSize;     // 沿光线射入体积后的路程
+        float3 samplePosWS = rayOrigin + rayDir * distanceAlongRay;    // 每一段中间位置
+
+        // 高度因子
+        float heightFactor = (float)exp(-max(samplePosWS.y - boxMinPos.y, 0.0) * max(heightFalloff, 0.0));
+
+        // 噪声因子，叠加两层噪声增加细节
+        float noiseFactor = (float)1.0;
+        if (noiseWeight > 0.0)
+        {
+            float3 noisePos = (samplePosWS - boxCenter) * noiseScale + noisePosition;
+            float baseNoise = ValueNoise3D(noisePos);
+            float detailNoise = ValueNoise3D(noisePos * 2.03 + float3(17.1, 31.7, 11.3));
+            noiseFactor = lerp((float)1.0, (float)(baseNoise * 0.7 + detailNoise * 0.3), noiseWeight);
+        }
+
+        // 边界衰减因子，宽度为 0 时不衰减
+        float boundaryFactor = (float)1.0;
+        if (falloffWidth > 0.0)
+        {
+            float3 distanceToBoundary = min(samplePosWS - boxMinPos, boxMaxPos - samplePosWS);
+            float minDistance = min(min(distanceToBoundary.x, distanceToBoundary.y), distanceToBoundary.z);
+            boundaryFactor = (float)smoothstep(0.0, falloffWidth, minDistance);
+        }
+
+        opticalDepth += stepSize * sampleDensityScale * (float)heightFactor * (float)noiseFactor * (float)boundaryFactor;
+
+        // 透射率低于约 0.0001 时提前结束，减少浓雾采样开销
+        if (opticalDepth >= 9.21034) break;
+    }
+
+    // 3. 计算雾量与预乘颜色
+    float fogAmount = (float)(1.0 - exp(-opticalDepth));
+    result = float4(fogColor.rgb * fogAmount, fogAmount);
+}
+
+// ================================ 升级体积雾【尺寸版本】================================
+/*
+n2wPos: 深度重建的场景世界坐标，作为步进终点
+fogColor: RGB 为雾颜色，A 为密度倍率【0 ~ 1】
+heightFalloff: 高度衰减速度，0 表示不随高度衰减
+noiseStrength: 噪声强度，0 表示不使用噪声，1 表示完全使用噪声
+result: RGB 为预乘雾颜色，A 为雾量
+合成方式: sceneColor * (1.0 - result.a) + result.rgb
+精度说明: 世界坐标、噪声和光学厚度保留 float，避免半精度溢出与坐标抖动
+*/
+void FogAdvanced_half(
+    float3 n2wPos,         // 当前像素世界坐标
+    float3 rayOrigin,      // 相机世界位置
+    int    stepCount,      // 步进数
+    half   density,        // 基础密度
+    half4  fogColor,       // 雾颜色 + 密度倍率
+    float3 boxCenter,      // 盒子中心
+    float3 boxSize,        // 盒子尺寸
+    float  falloffWidth,   // 边缘衰减宽度
+    float  heightFalloff,  // 高度衰减速度
+    float3 noisePosition,  // 噪声位置，可随时间偏移
+    float  noiseScale,     // 噪声频率
+    half   noiseStrength, // 噪声强度
+    out half4 result)     // 输出雾
+{
+    // 默认无雾
+    result = half4(0, 0, 0, 0);
+
+    float3 ray = n2wPos - rayOrigin;
+    float rayLength = length(ray);
+
+    if (rayLength < 1e-5 || stepCount <= 0 || density <= 0.0 || fogColor.a <= 0.0) return;
+    if (any(boxSize <= 0.0)) return;
+
+    float3 rayDir = ray / rayLength;
+    float3 boxMinPos = boxCenter - boxSize * 0.5;
+    float3 boxMaxPos = boxCenter + boxSize * 0.5;
+    float marchStart = 0.0;
+    float marchEnd = rayLength;
+
+    // 1. 计算光线在盒子内的步进范围
+    // 平行盒面时单独判断，避免除以 0 和边界处出现 NaN
+    [unroll]
+    for (int axis = 0; axis < 3; axis++)
+    {
+        if (rayDir[axis] == 0.0)
+        {
+            if (rayOrigin[axis] < boxMinPos[axis] || rayOrigin[axis] > boxMaxPos[axis]) return;
+        }
+        else
+        {
+            float t0 = (boxMinPos[axis] - rayOrigin[axis]) / rayDir[axis];
+            float t1 = (boxMaxPos[axis] - rayOrigin[axis]) / rayDir[axis];
+            marchStart = max(marchStart, min(t0, t1));
+            marchEnd = min(marchEnd, max(t0, t1));
+        }
+    }
+
+    if (marchEnd <= marchStart) return;
+
+    float stepSize = (marchEnd - marchStart) / stepCount;
+    float opticalDepth = 0.0;
+    float sampleDensityScale = (float)density * saturate((float)fogColor.a);
+    half noiseWeight = saturate(noiseStrength);
+
+    // 2. 逐步采样体积雾
+    [loop]
+    for (int i = 0; i < stepCount; i++)
+    {
+        float distanceAlongRay = marchStart + (i + 0.5) * stepSize;     // 沿光线射入体积后的路程
+        float3 samplePosWS = rayOrigin + rayDir * distanceAlongRay;    // 每一段中间位置
+
+        // 高度因子
+        half heightFactor = (half)exp(-max(samplePosWS.y - boxMinPos.y, 0.0) * max(heightFalloff, 0.0));
+
+        // 噪声因子，叠加两层噪声增加细节
+        half noiseFactor = (half)1.0;
+        if (noiseWeight > 0.0)
+        {
+            float3 noisePos = (samplePosWS - boxCenter) * noiseScale + noisePosition;
+            float baseNoise = ValueNoise3D(noisePos);
+            float detailNoise = ValueNoise3D(noisePos * 2.03 + float3(17.1, 31.7, 11.3));
+            noiseFactor = lerp((half)1.0, (half)(baseNoise * 0.7 + detailNoise * 0.3), noiseWeight);
+        }
+
+        // 边界衰减因子，宽度为 0 时不衰减
+        half boundaryFactor = (half)1.0;
+        if (falloffWidth > 0.0)
+        {
+            float3 distanceToBoundary = min(samplePosWS - boxMinPos, boxMaxPos - samplePosWS);
+            float minDistance = min(min(distanceToBoundary.x, distanceToBoundary.y), distanceToBoundary.z);
+            boundaryFactor = (half)smoothstep(0.0, falloffWidth, minDistance);
+        }
+
+        opticalDepth += stepSize * sampleDensityScale * (float)heightFactor * (float)noiseFactor * (float)boundaryFactor;
+
+        // 透射率低于约 0.0001 时提前结束，减少浓雾采样开销
+        if (opticalDepth >= 9.21034) break;
+    }
+
+    // 3. 计算雾量与预乘颜色
+    half fogAmount = (half)(1.0 - exp(-opticalDepth));
+    result = half4(fogColor.rgb * fogAmount, fogAmount);
+}
 
 #endif

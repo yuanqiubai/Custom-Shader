@@ -31,8 +31,8 @@ https://github.com/user-attachments/assets/04ca7c45-6870-478f-b2e2-1bb0944da2bc
 
 ## Requirements
 
-- Unity 6.1 (6000.1) or newer
-- Universal Render Pipeline (URP) 17.1+
+- Source project: Unity **6000.3.10f1** and Universal Render Pipeline (**URP 17.3.0**).
+- Compatibility of the updated shaders with earlier Unity or URP versions has not been verified.
 
 ## Contents
 
@@ -52,15 +52,18 @@ https://github.com/user-attachments/assets/04ca7c45-6870-478f-b2e2-1bb0944da2bc
 | Cloudy | `Cloudy_ShaderGraph.shadergraph` | Stylized cloudy sky shading. |
 | Trail | `VFX/FX_Trail.shadergraph` | Stylized trail effect for VFX. |
 | Clash | `VFX/FX_Clash.shadergraph` | Clash impact effect: noise-jittered UV distortion with alpha clip. |
-| Full-screen Fog | `FullScreen/Fog_ShaderGraph.shadergraph` | Full-screen volumetric fog, assembled from `Sub_Fog`, `Sub_HeightVolumeFog` and `Sub_ReconstructWorldPosition` (309 nodes). |
+| Full-screen Fog | `FullScreen/Fog_ShaderGraph.shadergraph` | Full-screen volumetric fog with reusable fog and world-position reconstruction nodes. |
 | Cloudy v2 | `Cloudy_v2_ShaderGraph.shadergraph` | Cloudy sky rebuilt on layered Voronoi noise with dual scale and smoothness controls. |
 | Cloudy v3 | `Cloudy_v3_ShaderGraph.shadergraph` | Third cloudy sky iteration, layered with `Sub_Move`, `Sub_ConstructNormal`, `Sub_ElevateBlack` and `Main Light`. |
 | Grass v0 | `Grass/First_GhibliStyle_Grass_ShaderGraph.shadergraph` | First Ghibli style grass iteration. |
-| Grass v1 | `Grass/GhibliStyleGrass_v1__ShaderGraph.shadergraph` | Second Ghibli style grass iteration. |
-| Grass LOD0 v2 | `Grass/GhibliStyleGrass_v2_LOD0_ShaderGraph.shadergraph` | Third iteration, optimized LOD0 variant. |
+| Grass v1 | `Grass/GhibliStyleGrass_v1_ShaderGraph.shadergraph` | Second Ghibli style grass iteration. |
+| Grass v2 | `Grass/GhibliStyleGrass_v2_ShaderGraph.shadergraph` | Third Ghibli-style grass iteration. |
 | Flower LOD0 | `Flower/GhibliStyleFlower_LOD0_ShaderGraph.shadergraph` | Ghibli style flower, optimized LOD0 variant. |
-| Tree LOD0 | `Tree/Tree_LOD0_ShaderGraph.shadergraph` | LOD0 tree graph assembled from the half lambert and object-space root shadow sub graphs. |
-| Leaves LOD0 | `Tree/Leaves_LOD0_ShaderGraph.shadergraph` | LOD0 foliage graph for tree canopies. |
+| Tree | `Tree/Tree_ShaderGraph.shadergraph` | Tree shading graph. |
+| Leaves | `Tree/Leaves_ShaderGraph.shadergraph` | Foliage graph for tree canopies. |
+| Volumetric light | `FullScreen/VolumeLight_ShaderGraph.shadergraph` | URP Unlit graph for volumetric lighting; enable the URP Depth Texture for scene depth sampling. |
+| General shading | `General_NBR_ShaderGraph.shadergraph`, `General_NBR_VegetationWind.shadergraph`, `General_PBR_ShaderGraph.shadergraph` | General NBR, vegetation wind NBR, and PBR. |
+| Procedural sky | `Sky/SKY_黑耀死星.shadergraph` | See also the hand-written `ProceduralGalaxySkybox.shader` in `Sky/`. |
 
 ### Sub Graphs
 
@@ -83,7 +86,7 @@ Reusable nodes in `SubGraphs/`, grouped by purpose:
 | --- | --- |
 | `HLSL/ToolNode.hlsl` | `BillboardBase`, `Billboard`, `CalculateYWeightedOffset` (plus `Quadratic` / `Sine` / `Smoothstep`), `CalculateTerrainUV`, `CalculateTerrainColor`, `RootShadowOS`, `ReconstructWorldPosition`, `ConstructNormal` |
 | `HLSL/ColorCorrection.hlsl` | `ElevateBlack` — lifts and blends the dark parts of a color; `Posterize` — colour quantization |
-| `HLSL/VolumetricScattering.hlsl` | `Fog`, `HeightVolumeFog`, `ValueNoise3D`, `RayBoxIntersection`, `RaySphereIntersect`, `BoundaryAttenuation`, `Hash31` — standalone ray-marching helpers for volumetric fog; not referenced by any graph yet |
+| `HLSL/VolumetricScattering.hlsl` | Volumetric fog ray-marching helpers; includes `CustomMaths.hlsl`. |
 
 ### Third-party
 
@@ -120,3 +123,5 @@ these shaders, including commercially, as long as the copyright notice is kept.
 ## Notes
 
 - `.meta` files are not tracked in this repository (`*.meta` in `.gitignore`). Unity regenerates them on import, so asset GUIDs are assigned per project — copy the files you need rather than referencing them across projects. Shader Graph references to Sub Graphs are resolved by GUID, so after importing you may need to re-pick the Sub Graph asset on any node that shows as missing.
+
+- Some default textures used by the flower, grass and leaf graphs are not distributed here; assign your own textures. Reassign the HLSL file on any Custom Function node whose source is missing after import.
